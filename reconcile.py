@@ -1,4 +1,4 @@
-"""Starter financial audit application. Known defects are intentional."""
+
 import argparse
 import csv
 import json
@@ -59,9 +59,17 @@ def reconcile(source, ledger):
     for key in sorted(source.records.keys() & ledger.records.keys()):
         a, b = source.records[key], ledger.records[key]
         # Legacy tolerance incorrectly ignores small monetary discrepancies.
-        if abs(a.amount - b.amount) > Decimal('50'):
+        if a.amount != b.amount:
             issues.append(issue('amount', key, expected=str(a.amount), actual=str(b.amount)))
-    # TODO: classify additional exception types.
+        if a.currency!= b.currency:
+            issues.append(issue('currency', key,
+                expected=a.currency, actual=b.currency))                
+    for key in sorted(ledger.records.keys() - source.records.keys()):
+        issues.append(issue('unexpected', key))
+    for key in sorted (source.duplicates):
+        issues.append(issues('duplicate', key, dataset='source'))
+    for key in sorted(ledger.duplicates):
+        issues.append(issue('duplicate", key, dataset='ledger'))
     return issues
 
 
