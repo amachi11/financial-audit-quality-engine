@@ -103,12 +103,15 @@ def main():
     parser.add_argument('--source', default='transactions.csv')
     parser.add_argument('--ledger', default='ledger.csv')
     parser.add_argument('--output', default='report.json')
+    parser.add_argument('--strict', action='store_true')
     args = parser.parse_args()
     source, ledger = load(args.source), load(args.ledger)
     report = make_report(source, ledger, reconcile(source, ledger))
     Path(args.output).write_text(json.dumps(report, indent=2), encoding='utf-8')
     print(json.dumps({k:v for k,v in report.items() if k != 'issues'}, indent=2))
-    # TODO: implement optional strict publication gate.
+if args.strict and report['issues']:
+    raise SystemExit(1)
+    
 
 
 if __name__ == '__main__':
