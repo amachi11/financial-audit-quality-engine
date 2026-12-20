@@ -67,7 +67,7 @@ def reconcile(source, ledger):
     for key in sorted(ledger.records.keys() - source.records.keys()):
         issues.append(issue('unexpected', key))
     for key in sorted (source.duplicates):
-        issues.append(issues('duplicate', key, dataset='source'))
+        issues.append(issue('duplicate', key, dataset='source'))
     for key in sorted(ledger.duplicates):
         issues.append(issue('duplicate", key, dataset='ledger'))
     return issues
