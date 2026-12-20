@@ -64,8 +64,59 @@ jobs:
           name: audit-report
           path: report.json
           if-no-files-found: error
-      # TODO: Verify strict mode returns 1 for defective data and 0 for clean data.
+      - name: Verify strict validation
+        run: |
+          result=0
+          python reconcile.py --ledger ledger.csv --strict --output rejected.json || result=$?
+          test "$result" -eq 1
+          python reconcile.py --ledger transactions.csv --strict --output clean.json
+          python -c "import json; assert len(json.load(open('rejected.json'))['issues']) == 11"
+          python -c "import json; assert len(json.load(open('clean.json'))['issues']) == 0"
 
-  # TODO: Add an approve job here that runs only when audit status is PASS.
-  # TODO: Add an exception job here that runs only when audit status is REVIEW.
+ 
+  approve:
+    needs: audit
+    if: needs.audit.outputs.status == 'PASS'
+    runs-on: ubuntu-latest
 
+    steps:
+      - name: Download audit report
+        uses: actions/download-artifact@v4
+        with:
+         name: audit-report
+
+      - name: Verify approved report
+        run: |
+          python -c "import json; r=json.load(open('report.json')); assert r['status']=='PASS' and len(r['issues'])==0"
+      - name: Publish approved report
+        uses: actions/upload-artifact@v4
+        with:
+          name: approved-report
+          path: report.json
+          if-no-files-found: error
+  exception:
+    needs: audit
+    if: needs.audit.outputs.status == 'REVIEW'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download audit report
+        uses: actions/download-artifact@v4
+        with:
+         name: audit-report
+
+      - name: Verify exception report
+        run: |
+          python -c "import json; r=json.load(open('report.json')); assert r['status']=='REVIEW' and len(r['issues'])==0"
+      - name: Publish exception report
+        uses: actions/upload-artifact@v4
+        with:
+          name: exception-report
+          path: report.json
+          if-no-files-found: error
+
+
+          
+          
+   
+          
