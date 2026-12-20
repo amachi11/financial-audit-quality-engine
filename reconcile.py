@@ -109,8 +109,8 @@ def main():
     report = make_report(source, ledger, reconcile(source, ledger))
     Path(args.output).write_text(json.dumps(report, indent=2), encoding='utf-8')
     print(json.dumps({k:v for k,v in report.items() if k != 'issues'}, indent=2))
-if args.strict and report['issues']:
-    raise SystemExit(1)
+    if args.strict and report['issues']:
+        raise SystemExit(1)
     
 
 
