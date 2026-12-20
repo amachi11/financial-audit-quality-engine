@@ -107,7 +107,7 @@ jobs:
 
       - name: Verify exception report
         run: |
-          python -c "import json; r=json.load(open('report.json')); assert r['status']=='REVIEW' and len(r['issues'])==0"
+          python -c "import json; r=json.load(open('report.json')); assert r['status']=='REVIEW' and len(r['issues'])>0"
       - name: Publish exception report
         uses: actions/upload-artifact@v4
         with:
