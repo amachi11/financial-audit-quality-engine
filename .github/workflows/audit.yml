@@ -1,1 +1,71 @@
 
+name: Financial Audit
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      scenario:
+        description: Ledger scenario
+        required: true
+        type: choice
+        options:
+          - defective
+          - clean
+        default: defective
+
+permissions:
+  contents: read
+
+jobs:
+  baseline:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Run regression tests
+        run: python -m unittest -v
+
+  audit:
+    needs: baseline
+    runs-on: ubuntu-latest
+    outputs:
+      status: ${{ steps.decision.outputs.status }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Generate financial report
+        env:
+          SCENARIO: ${{ inputs.scenario || 'defective' }}
+        run: |
+          if [ "$SCENARIO" = "clean" ]; then
+            python reconcile.py --ledger transactions.csv
+          else
+            python reconcile.py --ledger ledger.csv
+          fi
+      - name: Read audit decision
+        id: decision
+        run: |
+          status=$(python -c "import json; print(json.load(open('report.json'))['status'])")
+          case "$status" in PASS|REVIEW) ;; *) exit 1 ;; esac
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+      - name: Upload diagnostic report
+        uses: actions/upload-artifact@v4
+        with:
+          name: audit-report
+          path: report.json
+          if-no-files-found: error
+      # TODO: Verify strict mode returns 1 for defective data and 0 for clean data.
+
+  # TODO: Add an approve job here that runs only when audit status is PASS.
+  # TODO: Add an exception job here that runs only when audit status is REVIEW.
+
